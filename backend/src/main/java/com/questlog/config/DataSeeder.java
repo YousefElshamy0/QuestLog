@@ -1,22 +1,29 @@
 package com.questlog.config;
 
 import com.questlog.model.Role;
+import com.questlog.model.Task;
+import com.questlog.model.TaskStatus;
 import com.questlog.model.User;
+import com.questlog.repository.TaskRepository;
 import com.questlog.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Creates demo accounts the first time the app starts on an empty database. */
+import java.time.LocalDate;
+
+/** Creates demo accounts and sample tasks the first time the app starts on an empty database. */
 @Component
 public class DataSeeder implements CommandLineRunner {
 
     private final UserRepository userRepository;
+    private final TaskRepository taskRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public DataSeeder(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public DataSeeder(UserRepository userRepository, TaskRepository taskRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.taskRepository = taskRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -26,12 +33,27 @@ public class DataSeeder implements CommandLineRunner {
         if (userRepository.count() > 0) {
             return;
         }
-        userRepository.save(user("Admin", "admin@questlog.local", "admin123", Role.ADMIN));
-        userRepository.save(user("Sara", "sara@questlog.local", "member123", Role.MEMBER));
-        userRepository.save(user("Omar", "omar@questlog.local", "member123", Role.MEMBER));
+        User admin = userRepository.save(user("Admin", "admin@questlog.local", "admin123", Role.ADMIN));
+        User sara = userRepository.save(user("Sara", "sara@questlog.local", "member123", Role.MEMBER));
+        User omar = userRepository.save(user("Omar", "omar@questlog.local", "member123", Role.MEMBER));
+
+        LocalDate today = LocalDate.now();
+        task("Write the SRS document", "Functional and non-functional requirements", today.plusDays(3), sara, admin, TaskStatus.IN_PROGRESS);
+        task("Draw the ERD", "users, tasks and task_status_history tables", today.plusDays(5), sara, admin, TaskStatus.TODO);
+        task("Set up the GitHub repository", "Branches, README and .gitignore", today.minusDays(2), omar, admin, TaskStatus.DONE);
+        task("Prepare the use-case diagram", null, today.minusDays(1), omar, admin, TaskStatus.TODO);
+        task("Write service unit tests", "JUnit + Mockito for TaskService", today.plusDays(7), omar, admin, TaskStatus.IN_PROGRESS);
+        task("Rehearse the final demo", null, today.plusDays(14), sara, admin, TaskStatus.TODO);
     }
 
     private User user(String name, String email, String rawPassword, Role role) {
         return new User(name, email, passwordEncoder.encode(rawPassword), role);
+    }
+
+    private void task(String title, String description, LocalDate dueDate,
+                      User assignee, User createdBy, TaskStatus status) {
+        Task task = new Task(title, description, dueDate, assignee, createdBy);
+        task.setStatus(status);
+        taskRepository.save(task);
     }
 }
