@@ -1,1 +1,13 @@
-<router-outlet />
+@if (auth.currentUser(); as user) {
+  <header class="top-bar">
+    <span class="brand">QuestLog</span>
+    <span class="user">
+      {{ user.name }} <span class="role">{{ user.role }}</span>
+      <button (click)="logout()">Logout</button>
+    </span>
+  </header>
+}
+
+<main>
+  <router-outlet />
+</main>
