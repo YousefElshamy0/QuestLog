@@ -26,8 +26,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * Every endpoint needs a logged-in ADMIN or MEMBER. Admin-only endpoints add a stricter
+ * method-level rule, which replaces this class-level one.
+ */
 @RestController
 @RequestMapping("/api/tasks")
+@PreAuthorize("hasAnyRole('ADMIN', 'MEMBER')")
 public class TaskController {
 
     private final TaskService taskService;

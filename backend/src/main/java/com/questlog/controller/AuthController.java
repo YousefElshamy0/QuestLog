@@ -6,6 +6,7 @@ import com.questlog.security.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -32,6 +33,7 @@ public class AuthController {
         this.securityContextRepository = securityContextRepository;
     }
 
+    /** Public on purpose: nobody has a role before logging in. */
     @PostMapping("/login")
     public UserResponse login(@Valid @RequestBody LoginRequest request,
                               HttpServletRequest httpRequest,
@@ -53,6 +55,7 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MEMBER')")
     public UserResponse me(@AuthenticationPrincipal CurrentUser user) {
         return UserResponse.from(user);
     }
