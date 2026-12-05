@@ -18,7 +18,8 @@ public interface TaskStatusHistoryRepository extends JpaRepository<TaskStatusHis
             """)
     List<TaskStatusHistory> findByTaskId(@Param("taskId") Long taskId);
 
-    @Modifying
+    /** Bulk delete; clears the persistence context so no stale history objects stay in memory. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from TaskStatusHistory h where h.task.id = :taskId")
     void deleteByTaskId(@Param("taskId") Long taskId);
 }

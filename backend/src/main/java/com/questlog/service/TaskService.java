@@ -75,9 +75,9 @@ public class TaskService {
 
     @Transactional
     public void deleteTask(Long taskId) {
-        Task task = getTask(taskId);
+        getTask(taskId);
         historyRepository.deleteByTaskId(taskId);
-        taskRepository.delete(task);
+        taskRepository.deleteById(taskId);
     }
 
     /**

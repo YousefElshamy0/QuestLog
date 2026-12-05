@@ -176,7 +176,7 @@ class TaskServiceTest {
 
         InOrder order = inOrder(historyRepository, taskRepository);
         order.verify(historyRepository).deleteByTaskId(10L);
-        order.verify(taskRepository).delete(task);
+        order.verify(taskRepository).deleteById(10L);
     }
 
     // --- helpers -----------------------------------------------------------
