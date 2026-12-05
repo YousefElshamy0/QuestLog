@@ -1,9 +1,11 @@
 @if (auth.currentUser(); as user) {
   <header class="top-bar">
-    <span class="brand">QuestLog</span>
+    <a routerLink="/tasks" class="brand">QuestLog</a>
     <span class="user">
-      {{ user.name }} <span class="role">{{ user.role }}</span>
-      <button (click)="logout()">Logout</button>
+      <span class="avatar" aria-hidden="true">{{ initials(user.name) }}</span>
+      <span class="name">{{ user.name }}</span>
+      <span class="role">{{ user.role }}</span>
+      <button class="logout" (click)="logout()">Log out</button>
     </span>
   </header>
 }

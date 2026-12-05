@@ -5,10 +5,12 @@ import { STATUS_LABELS, TaskStatus } from '../../models/task';
   selector: 'app-status-badge',
   template: `<span class="badge" [class]="cssClass()">{{ label() }}</span>`,
   styles: `
-    .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
-    .todo { background: #e5e7eb; color: #374151; }
-    .in-progress { background: #dbeafe; color: #1d4ed8; }
-    .done { background: #dcfce7; color: #15803d; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+             font-size: 0.78rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+    .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .todo { background: #f1f5f9; color: #475569; }
+    .in-progress { background: #e0f2fe; color: #0369a1; }
+    .done { background: #d1fae5; color: #047857; }
   `
 })
 export class StatusBadgeComponent {
