@@ -29,21 +29,21 @@ class AuthIntegrationTest {
 
         mockMvc.perform(post("/api/auth/login").session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(loginJson("admin@questlog.local", "admin123")))
+                        .content(loginJson("yousef@questlog.local", "admin123")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Admin"))
+                .andExpect(jsonPath("$.name").value("Yousef Khaled"))
                 .andExpect(jsonPath("$.role").value("ADMIN"));
 
         mockMvc.perform(get("/api/auth/me").session(session))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("admin@questlog.local"));
+                .andExpect(jsonPath("$.email").value("yousef@questlog.local"));
     }
 
     @Test
     void login_withWrongPassword_returns401() throws Exception {
         mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(loginJson("admin@questlog.local", "wrong-password")))
+                        .content(loginJson("yousef@questlog.local", "wrong-password")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Invalid email or password"));
     }
@@ -52,7 +52,7 @@ class AuthIntegrationTest {
     void login_withoutCsrfToken_isRejected() throws Exception {
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(loginJson("admin@questlog.local", "admin123")))
+                        .content(loginJson("yousef@questlog.local", "admin123")))
                 .andExpect(status().isForbidden());
     }
 
@@ -69,7 +69,7 @@ class AuthIntegrationTest {
         MockHttpSession session = new MockHttpSession();
         mockMvc.perform(post("/api/auth/login").session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(loginJson("sara@questlog.local", "member123")))
+                        .content(loginJson("amar@questlog.local", "member123")))
                 .andExpect(status().isOk());
 
         mockMvc.perform(post("/api/auth/logout").session(session).with(csrf()))

@@ -33,17 +33,20 @@ public class DataSeeder implements CommandLineRunner {
         if (userRepository.count() > 0) {
             return;
         }
-        User admin = userRepository.save(user("Admin", "admin@questlog.local", "admin123", Role.ADMIN));
-        User sara = userRepository.save(user("Sara", "sara@questlog.local", "member123", Role.MEMBER));
-        User omar = userRepository.save(user("Omar", "omar@questlog.local", "member123", Role.MEMBER));
+        // Team leader is the admin; the rest of the team are members.
+        User yousef = userRepository.save(user("Yousef Khaled", "yousef@questlog.local", "admin123", Role.ADMIN));
+        User amar = userRepository.save(user("Amar Sayed", "amar@questlog.local", "member123", Role.MEMBER));
+        User mohamed = userRepository.save(user("Mohamed Wael", "mohamed@questlog.local", "member123", Role.MEMBER));
+        User ahmed = userRepository.save(user("Ahmed Asar", "ahmed@questlog.local", "member123", Role.MEMBER));
+        User omar = userRepository.save(user("Omar Helal", "omar@questlog.local", "member123", Role.MEMBER));
 
         LocalDate today = LocalDate.now();
-        task("Write the SRS document", "Functional and non-functional requirements", today.plusDays(3), sara, admin, TaskStatus.IN_PROGRESS);
-        task("Draw the ERD", "users, tasks and task_status_history tables", today.plusDays(5), sara, admin, TaskStatus.TODO);
-        task("Set up the GitHub repository", "Branches, README and .gitignore", today.minusDays(2), omar, admin, TaskStatus.DONE);
-        task("Prepare the use-case diagram", null, today.minusDays(1), omar, admin, TaskStatus.TODO);
-        task("Write service unit tests", "JUnit + Mockito for TaskService", today.plusDays(7), omar, admin, TaskStatus.IN_PROGRESS);
-        task("Rehearse the final demo", null, today.plusDays(14), sara, admin, TaskStatus.TODO);
+        task("Write the SRS document", "Functional and non-functional requirements", today.plusDays(3), amar, yousef, TaskStatus.IN_PROGRESS);
+        task("Draw the ERD", "users, tasks and task_status_history tables", today.plusDays(5), mohamed, yousef, TaskStatus.TODO);
+        task("Set up the GitHub repository", "Branches, README and .gitignore", today.minusDays(2), omar, yousef, TaskStatus.DONE);
+        task("Prepare the use-case diagram", null, today.minusDays(1), ahmed, yousef, TaskStatus.TODO);
+        task("Write service unit tests", "JUnit + Mockito for TaskService", today.plusDays(7), omar, yousef, TaskStatus.IN_PROGRESS);
+        task("Rehearse the final demo", null, today.plusDays(14), amar, yousef, TaskStatus.TODO);
     }
 
     private User user(String name, String email, String rawPassword, Role role) {
