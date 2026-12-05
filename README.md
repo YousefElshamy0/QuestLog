@@ -6,16 +6,6 @@ Advanced Software Engineering course project. An admin creates tasks and assigns
 
 [![CI](https://github.com/YousefElshamy0/QuestLog/actions/workflows/ci.yml/badge.svg)](https://github.com/YousefElshamy0/QuestLog/actions/workflows/ci.yml)
 
-## Team
-
-| Name | ID |
-|---|---|
-| Yousef Khaled Mahmoud (Leader) | 2023030075 |
-| Amar Sayed Mohamed | 2023030074 |
-| Mohamed Wael Elsherbiny | 2023030156 |
-| Ahmed Asar | 2023030085 |
-| Omar Ahmed Helal | 2023030050 |
-
 ## Tech stack
 
 | Layer | Technology |
