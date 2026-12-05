@@ -69,4 +69,38 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+            Builds one jar that serves both the Angular UI and the API.
+            Run "npm run build" in ../frontend first, then: mvn package -Pbundle-frontend
+        -->
+        <profile>
+            <id>bundle-frontend</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-resources-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>copy-angular-build</id>
+                                <phase>process-resources</phase>
+                                <goals>
+                                    <goal>copy-resources</goal>
+                                </goals>
+                                <configuration>
+                                    <outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
+                                    <resources>
+                                        <resource>
+                                            <directory>${project.basedir}/../frontend/dist/questlog-frontend/browser</directory>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

@@ -1,0 +1,33 @@
+.login-box {
+  max-width: 360px;
+  margin: 80px auto;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 28px;
+}
+
+h1 {
+  margin: 0;
+  color: #4338ca;
+}
+
+.tagline {
+  margin-top: 4px;
+  color: #6b7280;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+label {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+button {
+  margin-top: 16px;
+}
