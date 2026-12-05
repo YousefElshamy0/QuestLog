@@ -3,16 +3,21 @@ package com.questlog.service;
 import com.questlog.dto.TaskRequest;
 import com.questlog.dto.TaskResponse;
 import com.questlog.exception.BadRequestException;
+import com.questlog.exception.InvalidStatusTransitionException;
 import com.questlog.model.Role;
 import com.questlog.model.Task;
 import com.questlog.model.TaskStatus;
+import com.questlog.model.TaskStatusHistory;
 import com.questlog.model.User;
 import com.questlog.repository.TaskRepository;
+import com.questlog.repository.TaskStatusHistoryRepository;
 import com.questlog.repository.UserRepository;
 import com.questlog.security.CurrentUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -25,6 +30,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,6 +43,9 @@ class TaskServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private TaskStatusHistoryRepository historyRepository;
 
     @InjectMocks
     private TaskService taskService;
@@ -109,6 +118,65 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> taskService.findTask(10L, omarActor))
                 .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void changeStatus_validTransition_savesTaskAndHistoryRecord() {
+        Task task = task(10L, omar, TaskStatus.TODO);
+        when(taskRepository.findById(10L)).thenReturn(Optional.of(task));
+        when(userRepository.findById(3L)).thenReturn(Optional.of(omar));
+        when(taskRepository.save(task)).thenReturn(task);
+
+        TaskResponse result = taskService.changeStatus(10L, TaskStatus.IN_PROGRESS, omarActor);
+
+        assertThat(result.status()).isEqualTo(TaskStatus.IN_PROGRESS);
+        ArgumentCaptor<TaskStatusHistory> history = ArgumentCaptor.forClass(TaskStatusHistory.class);
+        verify(historyRepository).save(history.capture());
+        assertThat(history.getValue().getOldStatus()).isEqualTo(TaskStatus.TODO);
+        assertThat(history.getValue().getNewStatus()).isEqualTo(TaskStatus.IN_PROGRESS);
+        assertThat(history.getValue().getChangedBy()).isEqualTo(omar);
+    }
+
+    @Test
+    void changeStatus_skippingAStep_isRejected() {
+        Task task = task(10L, omar, TaskStatus.TODO);
+        when(taskRepository.findById(10L)).thenReturn(Optional.of(task));
+
+        assertThatThrownBy(() -> taskService.changeStatus(10L, TaskStatus.DONE, omarActor))
+                .isInstanceOf(InvalidStatusTransitionException.class);
+        assertThat(task.getStatus()).isEqualTo(TaskStatus.TODO);
+        verify(historyRepository, never()).save(any());
+    }
+
+    @Test
+    void changeStatus_toSameStatus_isRejected() {
+        Task task = task(10L, omar, TaskStatus.IN_PROGRESS);
+        when(taskRepository.findById(10L)).thenReturn(Optional.of(task));
+
+        assertThatThrownBy(() -> taskService.changeStatus(10L, TaskStatus.IN_PROGRESS, omarActor))
+                .isInstanceOf(InvalidStatusTransitionException.class);
+    }
+
+    @Test
+    void changeStatus_onAnotherMembersTask_isDenied() {
+        Task sarasTask = task(10L, sara, TaskStatus.TODO);
+        when(taskRepository.findById(10L)).thenReturn(Optional.of(sarasTask));
+
+        assertThatThrownBy(() -> taskService.changeStatus(10L, TaskStatus.IN_PROGRESS, omarActor))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(historyRepository, never()).save(any());
+    }
+
+    @Test
+    void deleteTask_removesHistoryBeforeTask() {
+        Task task = task(10L, sara, TaskStatus.DONE);
+        when(taskRepository.findById(10L)).thenReturn(Optional.of(task));
+
+        taskService.deleteTask(10L);
+
+        InOrder order = inOrder(historyRepository, taskRepository);
+        order.verify(historyRepository).deleteByTaskId(10L);
+        order.verify(taskRepository).delete(task);
     }
 
     // --- helpers -----------------------------------------------------------

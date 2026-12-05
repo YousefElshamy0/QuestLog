@@ -1,5 +1,7 @@
 package com.questlog.controller;
 
+import com.questlog.dto.HistoryResponse;
+import com.questlog.dto.StatusUpdateRequest;
 import com.questlog.dto.SummaryResponse;
 import com.questlog.dto.TaskRequest;
 import com.questlog.dto.TaskResponse;
@@ -12,6 +14,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -68,5 +71,19 @@ public class TaskController {
     @PreAuthorize("hasRole('ADMIN')")
     public void delete(@PathVariable Long id) {
         taskService.deleteTask(id);
+    }
+
+    /** Admins can change any task; members only their own (checked in the service). */
+    @PatchMapping("/{id}/status")
+    public TaskResponse changeStatus(@PathVariable Long id,
+                                     @Valid @RequestBody StatusUpdateRequest request,
+                                     @AuthenticationPrincipal CurrentUser user) {
+        return taskService.changeStatus(id, request.status(), user);
+    }
+
+    @GetMapping("/{id}/history")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<HistoryResponse> history(@PathVariable Long id) {
+        return taskService.getHistory(id);
     }
 }
