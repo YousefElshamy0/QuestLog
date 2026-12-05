@@ -136,6 +136,14 @@ button:disabled {
   font-size: 0.8rem;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
 .card-surface {
   background: var(--surface);
   border: 1px solid var(--border);

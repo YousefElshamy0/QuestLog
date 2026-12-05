@@ -51,7 +51,6 @@
 }
 
 .table-card {
-  /* No overflow:hidden here, so the actions dropdown can extend past the table. */
   position: relative;
 }
 
@@ -203,14 +202,6 @@ td.overdue {
   text-align: center;
   color: var(--muted);
   padding: 40px 16px;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
 }
 
 /* History modal */
