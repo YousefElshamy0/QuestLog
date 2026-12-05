@@ -1,9 +1,28 @@
+.back {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: var(--brand);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
 .form-box {
-  max-width: 520px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 20px 24px;
+  max-width: 620px;
+  padding: 24px 28px 28px;
+}
+
+h2 {
+  margin: 0;
+}
+
+.subtitle,
+.muted {
+  margin: 4px 0 12px;
+  color: var(--muted);
 }
 
 form {
@@ -13,13 +32,43 @@ form {
 }
 
 label {
-  margin-top: 8px;
+  margin-top: 10px;
+  font-size: 0.85rem;
   font-weight: 600;
+}
+
+.req {
+  color: var(--danger);
+}
+
+.hint {
+  align-self: flex-end;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 .buttons {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 16px;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+@media (max-width: 600px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
 }

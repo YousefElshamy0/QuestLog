@@ -1,5 +1,10 @@
 <div class="page-header">
-  <h2>{{ auth.isAdmin() ? 'Team tasks' : 'My tasks' }}</h2>
+  <div>
+    <h2>{{ auth.isAdmin() ? 'Team tasks' : 'My tasks' }}</h2>
+    <p class="subtitle">
+      {{ auth.isAdmin() ? 'Assign quests and follow the team’s progress.' : 'Your quests. Move them forward one step at a time.' }}
+    </p>
+  </div>
   @if (auth.isAdmin()) {
     <a routerLink="/tasks/new" class="button primary">+ New task</a>
   }
@@ -7,11 +12,11 @@
 
 <app-summary-cards [summary]="summary()" />
 
-<div class="filters">
+<div class="filters card-surface">
   <label>
-    Status
+    <span>Status</span>
     <select [(ngModel)]="statusFilter" (ngModelChange)="refresh()">
-      <option [ngValue]="null">All</option>
+      <option [ngValue]="null">All statuses</option>
       @for (status of statuses; track status) {
         <option [ngValue]="status">{{ statusLabels[status] }}</option>
       }
@@ -20,7 +25,7 @@
 
   @if (auth.isAdmin()) {
     <label>
-      Assignee
+      <span>Assignee</span>
       <select [(ngModel)]="assigneeFilter" (ngModelChange)="refresh()">
         <option [ngValue]="null">Everyone</option>
         @for (member of members(); track member.id) {
@@ -29,74 +34,111 @@
       </select>
     </label>
   }
+
+  @if (statusFilter || assigneeFilter) {
+    <button class="clear" (click)="clearFilters()">Clear filters</button>
+  }
 </div>
 
 @if (error()) {
-  <p class="error">{{ error() }}</p>
+  <p class="error" role="alert">{{ error() }}</p>
 }
 
-<table>
-  <thead>
-    <tr>
-      <th>Title</th>
-      <th>Assignee</th>
-      <th>Due date</th>
-      <th>Status</th>
-      <th>Actions</th>
-    </tr>
-  </thead>
-  <tbody>
-    @for (task of tasks(); track task.id) {
+<div class="table-card card-surface">
+  <table>
+    <thead>
       <tr>
-        <td>
-          <strong>{{ task.title }}</strong>
-          @if (task.description) {
-            <div class="description">{{ task.description }}</div>
-          }
-        </td>
-        <td>{{ task.assigneeName }}</td>
-        <td [class.overdue]="isOverdue(task)">
-          {{ task.dueDate }}
-          @if (isOverdue(task)) { <span>(overdue)</span> }
-        </td>
-        <td><app-status-badge [status]="task.status" /></td>
-        <td class="actions">
-          @for (action of actionsFor(task); track action.target) {
-            <button (click)="changeStatus(task, action.target)">{{ action.label }}</button>
-          }
-          @if (auth.isAdmin()) {
-            <a [routerLink]="['/tasks', task.id, 'edit']" class="button">Edit</a>
-            <button (click)="showHistory(task)">History</button>
-            <button class="danger" (click)="delete(task)">Delete</button>
-          }
-        </td>
+        <th>Title</th>
+        <th>Assignee</th>
+        <th>Due date</th>
+        <th>Status</th>
+        <th class="actions-col"><span class="sr-only">Actions</span></th>
       </tr>
-    } @empty {
-      <tr>
-        <td colspan="5" class="empty">No tasks found.</td>
-      </tr>
-    }
-  </tbody>
-</table>
+    </thead>
+    <tbody>
+      @if (loading() && tasks().length === 0) {
+        <tr>
+          <td colspan="5" class="empty">Loading tasks…</td>
+        </tr>
+      } @else {
+        @for (task of tasks(); track task.id) {
+          <tr [class.busy]="busyTaskId() === task.id">
+            <td data-label="Title">
+              <strong>{{ task.title }}</strong>
+              @if (task.description) {
+                <div class="description">{{ task.description }}</div>
+              }
+            </td>
+            <td data-label="Assignee">{{ task.assigneeName }}</td>
+            <td data-label="Due date" [class.overdue]="isOverdue(task)">
+              {{ task.dueDate | date: 'mediumDate' }}
+              @if (isOverdue(task)) { <span class="overdue-tag">Overdue</span> }
+            </td>
+            <td data-label="Status"><app-status-badge [status]="task.status" /></td>
+            <td class="actions">
+              <div class="menu">
+                <button
+                  class="menu-toggle"
+                  [attr.aria-expanded]="openMenuId() === task.id"
+                  aria-haspopup="menu"
+                  [disabled]="busyTaskId() === task.id"
+                  (click)="toggleMenu(task.id, $event)">
+                  Actions <span class="caret" aria-hidden="true">▾</span>
+                </button>
+                @if (openMenuId() === task.id) {
+                  <div class="menu-list" role="menu" [class.up]="menuOpensUp()" (click)="$event.stopPropagation()">
+                    @for (action of actionsFor(task); track action.target) {
+                      <button role="menuitem" (click)="changeStatus(task, action.target)">{{ action.label }}</button>
+                    }
+                    @if (auth.isAdmin()) {
+                      <div class="menu-divider"></div>
+                      <a role="menuitem" class="button" [routerLink]="['/tasks', task.id, 'edit']">Edit</a>
+                      <button role="menuitem" (click)="showHistory(task)">History</button>
+                      <button role="menuitem" class="danger" (click)="delete(task)">Delete</button>
+                    }
+                  </div>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty">
+              {{ statusFilter || assigneeFilter ? 'No tasks match these filters.' : 'No tasks yet.' }}
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>
 
 @if (historyTask(); as task) {
   <div class="modal-backdrop" (click)="closeHistory()">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <h3>History: {{ task.title }}</h3>
-      @if (history().length === 0) {
-        <p>No status changes recorded yet.</p>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="history-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="history-title">History</h3>
+        <button class="close" aria-label="Close" (click)="closeHistory()">✕</button>
+      </div>
+      <p class="modal-task">{{ task.title }}</p>
+      @if (historyLoading()) {
+        <p class="muted">Loading…</p>
+      } @else if (history().length === 0) {
+        <p class="muted">No status changes recorded yet.</p>
       } @else {
-        <ul>
+        <ol class="timeline">
           @for (entry of history(); track entry.id) {
             <li>
-              <strong>{{ entry.changedByName }}</strong> moved it from
-              {{ statusLabels[entry.oldStatus] }} to {{ statusLabels[entry.newStatus] }}
+              <div>
+                <strong>{{ entry.changedByName }}</strong> moved it from
+                <app-status-badge [status]="entry.oldStatus" /> to
+                <app-status-badge [status]="entry.newStatus" />
+              </div>
               <div class="time">{{ entry.changedAt | date: 'medium' }}</div>
             </li>
           }
-        </ul>
+        </ol>
       }
-      <button (click)="closeHistory()">Close</button>
     </div>
   </div>
 }

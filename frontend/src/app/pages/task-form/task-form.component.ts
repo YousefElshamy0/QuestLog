@@ -19,7 +19,7 @@ export class TaskFormComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly form = inject(FormBuilder).group({
-    title: ['', [Validators.required, Validators.maxLength(100)]],
+    title: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]],
     description: ['', Validators.maxLength(1000)],
     dueDate: ['', Validators.required],
     assigneeId: [null as number | null, Validators.required]
@@ -28,22 +28,34 @@ export class TaskFormComponent implements OnInit {
   readonly members = signal<User[]>([]);
   readonly error = signal<string | null>(null);
   readonly saving = signal(false);
+  readonly loading = signal(false);
   taskId: number | null = null;
 
   ngOnInit(): void {
-    this.userService.getMembers().subscribe(members => this.members.set(members));
+    this.userService.getMembers().subscribe({
+      next: members => this.members.set(members),
+      error: () => this.error.set('Could not load team members')
+    });
 
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.taskId = Number(id);
-      this.taskService.getTask(this.taskId).subscribe(task =>
-        this.form.setValue({
-          title: task.title,
-          description: task.description ?? '',
-          dueDate: task.dueDate,
-          assigneeId: task.assigneeId
-        })
-      );
+      this.loading.set(true);
+      this.taskService.getTask(this.taskId).subscribe({
+        next: task => {
+          this.form.setValue({
+            title: task.title,
+            description: task.description ?? '',
+            dueDate: task.dueDate,
+            assigneeId: task.assigneeId
+          });
+          this.loading.set(false);
+        },
+        error: err => {
+          this.error.set(err.error?.message ?? 'Could not load the task');
+          this.loading.set(false);
+        }
+      });
     }
   }
 
@@ -61,6 +73,7 @@ export class TaskFormComponent implements OnInit {
     };
 
     this.saving.set(true);
+    this.error.set(null);
     const save$ = this.taskId
       ? this.taskService.update(this.taskId, request)
       : this.taskService.create(request);

@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subscription, finalize } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { TaskService } from '../../core/task.service';
 import { UserService } from '../../core/user.service';
@@ -34,26 +35,54 @@ export class TaskListComponent implements OnInit {
   readonly summary = signal<TaskSummary>({ total: 0, todo: 0, inProgress: 0, done: 0 });
   readonly members = signal<User[]>([]);
   readonly error = signal<string | null>(null);
+  readonly loading = signal(false);
+
+  /** Id of the task whose actions dropdown is open. */
+  readonly openMenuId = signal<number | null>(null);
+  readonly menuOpensUp = signal(false);
+  /** Id of the task with a request in flight, so its actions can't be clicked twice. */
+  readonly busyTaskId = signal<number | null>(null);
 
   readonly historyTask = signal<Task | null>(null);
   readonly history = signal<HistoryEntry[]>([]);
+  readonly historyLoading = signal(false);
+
+  private listRequest?: Subscription;
 
   statusFilter: TaskStatus | null = null;
   assigneeFilter: number | null = null;
 
   ngOnInit(): void {
     if (this.auth.isAdmin()) {
-      this.userService.getMembers().subscribe(members => this.members.set(members));
+      this.userService.getMembers().subscribe({
+        next: members => this.members.set(members),
+        error: () => this.error.set('Could not load team members')
+      });
     }
     this.refresh();
   }
 
   refresh(): void {
-    this.taskService.getTasks(this.statusFilter, this.assigneeFilter).subscribe({
-      next: tasks => this.tasks.set(tasks),
-      error: () => this.error.set('Could not load tasks')
+    // Drop the previous request so a slow, older response can't overwrite a newer filter.
+    this.listRequest?.unsubscribe();
+    this.loading.set(true);
+    this.listRequest = this.taskService
+      .getTasks(this.statusFilter, this.assigneeFilter)
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: tasks => this.tasks.set(tasks),
+        error: () => this.error.set('Could not load tasks')
+      });
+    this.taskService.getSummary().subscribe({
+      next: summary => this.summary.set(summary),
+      error: () => this.error.set('Could not load the summary')
     });
-    this.taskService.getSummary().subscribe(summary => this.summary.set(summary));
+  }
+
+  clearFilters(): void {
+    this.statusFilter = null;
+    this.assigneeFilter = null;
+    this.refresh();
   }
 
   actionsFor(task: Task): StatusAction[] {
@@ -62,36 +91,75 @@ export class TaskListComponent implements OnInit {
         return [{ label: 'Start', target: 'IN_PROGRESS' }];
       case 'IN_PROGRESS':
         return [
-          { label: 'Back to To Do', target: 'TODO' },
-          { label: 'Mark Done', target: 'DONE' }
+          { label: 'Mark Done', target: 'DONE' },
+          { label: 'Back to To Do', target: 'TODO' }
         ];
       case 'DONE':
         return [{ label: 'Reopen', target: 'IN_PROGRESS' }];
     }
   }
 
+  toggleMenu(taskId: number, event: Event): void {
+    event.stopPropagation();
+    // Open upwards when the menu would not fit below the button.
+    const button = event.currentTarget as HTMLElement | null;
+    const spaceBelow = button ? window.innerHeight - button.getBoundingClientRect().bottom : Infinity;
+    this.menuOpensUp.set(spaceBelow < 240);
+    this.openMenuId.update(open => (open === taskId ? null : taskId));
+  }
+
+  @HostListener('document:click')
+  closeMenu(): void {
+    this.openMenuId.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeMenu();
+    this.closeHistory();
+  }
+
   changeStatus(task: Task, target: TaskStatus): void {
+    this.closeMenu();
     this.error.set(null);
-    this.taskService.changeStatus(task.id, target).subscribe({
-      next: () => this.refresh(),
-      error: err => this.error.set(err.error?.message ?? 'Could not change status')
-    });
+    this.busyTaskId.set(task.id);
+    this.taskService
+      .changeStatus(task.id, target)
+      .pipe(finalize(() => this.busyTaskId.set(null)))
+      .subscribe({
+        next: () => this.refresh(),
+        error: err => this.error.set(err.error?.message ?? 'Could not change status')
+      });
   }
 
   delete(task: Task): void {
+    this.closeMenu();
     if (!confirm(`Delete "${task.title}"? This cannot be undone.`)) {
       return;
     }
-    this.taskService.delete(task.id).subscribe({
-      next: () => this.refresh(),
-      error: () => this.error.set('Could not delete task')
-    });
+    this.error.set(null);
+    this.busyTaskId.set(task.id);
+    this.taskService
+      .delete(task.id)
+      .pipe(finalize(() => this.busyTaskId.set(null)))
+      .subscribe({
+        next: () => this.refresh(),
+        error: err => this.error.set(err.error?.message ?? 'Could not delete task')
+      });
   }
 
   showHistory(task: Task): void {
+    this.closeMenu();
     this.historyTask.set(task);
     this.history.set([]);
-    this.taskService.getHistory(task.id).subscribe(entries => this.history.set(entries));
+    this.historyLoading.set(true);
+    this.taskService
+      .getHistory(task.id)
+      .pipe(finalize(() => this.historyLoading.set(false)))
+      .subscribe({
+        next: entries => this.history.set(entries),
+        error: () => this.error.set('Could not load history')
+      });
   }
 
   closeHistory(): void {
