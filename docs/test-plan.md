@@ -57,9 +57,9 @@ cd frontend && npm test
 
 ## 3. Manual demo scenario (TC-30)
 
-1. Log in as `admin@questlog.local` / `admin123`. Summary shows the seeded counts.
-2. Click **+ New task**, enter a title, due date and assign to **Sara**. Save. *Total* and *To Do* increase by 1.
-3. Log out. Log in as `sara@questlog.local` / `member123`. Only Sara's tasks are shown; no admin buttons.
+1. Log in as `yousef@questlog.local` / `admin123`. Summary shows the seeded counts.
+2. Click **+ New task**, enter a title, due date and assign to **Amar**. Save. *Total* and *To Do* increase by 1.
+3. Log out. Log in as `amar@questlog.local` / `member123`. Only Amar's tasks are shown; no admin buttons.
 4. Click **Start** on the new task → *In Progress*. Click **Mark Done** → *Done*.
 5. Log out. Log in as admin. *Done* count increased by 1.
-6. Click **History** on the task → two entries: To Do → In Progress, In Progress → Done, both by Sara.
+6. Click **History** on the task → two entries: To Do → In Progress, In Progress → Done, both by Amar.

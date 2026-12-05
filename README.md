@@ -93,17 +93,19 @@ java -jar target/questlog-1.0.0.jar
 
 Created automatically on an empty database:
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@questlog.local` | `admin123` |
-| Member | `sara@questlog.local` | `member123` |
-| Member | `omar@questlog.local` | `member123` |
+| Name | Role | Email | Password |
+|---|---|---|---|
+| Yousef Khaled | Admin | `yousef@questlog.local` | `admin123` |
+| Amar Sayed | Member | `amar@questlog.local` | `member123` |
+| Mohamed Wael | Member | `mohamed@questlog.local` | `member123` |
+| Ahmed Asar | Member | `ahmed@questlog.local` | `member123` |
+| Omar Helal | Member | `omar@questlog.local` | `member123` |
 
 ## Demo scenario
 
-1. Log in as **admin**, create a task and assign it to **Sara**.
-2. Log out, log in as **Sara**, click **Start** then **Mark Done**.
-3. Log back in as **admin**: the *Done* count went up, and **History** shows both changes by Sara.
+1. Log in as **Yousef** (admin), create a task and assign it to **Amar**.
+2. Log out, log in as **Amar**, click **Start** then **Mark Done**.
+3. Log back in as **Yousef**: the *Done* count went up, and **History** shows both changes by Amar.
 
 ## Tests
 

@@ -36,16 +36,16 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@questlog.local\",\n  \"password\": \"admin123\"\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"yousef@questlog.local\",\n  \"password\": \"admin123\"\n}" },
             "url": "{{baseUrl}}/api/auth/login"
           }
         },
         {
-          "name": "Login as member (Sara)",
+          "name": "Login as member (Amar)",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"sara@questlog.local\",\n  \"password\": \"member123\"\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"amar@questlog.local\",\n  \"password\": \"member123\"\n}" },
             "url": "{{baseUrl}}/api/auth/login"
           }
         },
@@ -54,7 +54,7 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@questlog.local\",\n  \"password\": \"wrong\"\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"yousef@questlog.local\",\n  \"password\": \"wrong\"\n}" },
             "url": "{{baseUrl}}/api/auth/login"
           }
         },
