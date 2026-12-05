@@ -1,14 +1,18 @@
 package com.questlog.service;
 
+import com.questlog.dto.HistoryResponse;
 import com.questlog.dto.SummaryResponse;
 import com.questlog.dto.TaskRequest;
 import com.questlog.dto.TaskResponse;
 import com.questlog.exception.BadRequestException;
+import com.questlog.exception.InvalidStatusTransitionException;
 import com.questlog.exception.NotFoundException;
 import com.questlog.model.Task;
 import com.questlog.model.TaskStatus;
+import com.questlog.model.TaskStatusHistory;
 import com.questlog.model.User;
 import com.questlog.repository.TaskRepository;
+import com.questlog.repository.TaskStatusHistoryRepository;
 import com.questlog.repository.UserRepository;
 import com.questlog.security.CurrentUser;
 import org.springframework.security.access.AccessDeniedException;
@@ -22,10 +26,14 @@ public class TaskService {
 
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
+    private final TaskStatusHistoryRepository historyRepository;
 
-    public TaskService(TaskRepository taskRepository, UserRepository userRepository) {
+    public TaskService(TaskRepository taskRepository,
+                       UserRepository userRepository,
+                       TaskStatusHistoryRepository historyRepository) {
         this.taskRepository = taskRepository;
         this.userRepository = userRepository;
+        this.historyRepository = historyRepository;
     }
 
     /** Admins see every task (optionally filtered by assignee); members only see their own. */
@@ -67,7 +75,38 @@ public class TaskService {
 
     @Transactional
     public void deleteTask(Long taskId) {
-        taskRepository.delete(getTask(taskId));
+        Task task = getTask(taskId);
+        historyRepository.deleteByTaskId(taskId);
+        taskRepository.delete(task);
+    }
+
+    /**
+     * Changes the status and records it in the history table.
+     * Both writes happen in one transaction, so they succeed or fail together.
+     */
+    @Transactional
+    public TaskResponse changeStatus(Long taskId, TaskStatus newStatus, CurrentUser actor) {
+        Task task = getTask(taskId);
+        checkCanAccess(task, actor);
+
+        TaskStatus oldStatus = task.getStatus();
+        if (!oldStatus.canMoveTo(newStatus)) {
+            throw new InvalidStatusTransitionException(oldStatus, newStatus);
+        }
+
+        task.setStatus(newStatus);
+        User changedBy = userRepository.findById(actor.getId())
+                .orElseThrow(() -> new NotFoundException("User not found"));
+        historyRepository.save(new TaskStatusHistory(task, changedBy, oldStatus, newStatus));
+        return TaskResponse.from(taskRepository.save(task));
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistoryResponse> getHistory(Long taskId) {
+        getTask(taskId);
+        return historyRepository.findByTaskId(taskId).stream()
+                .map(HistoryResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
