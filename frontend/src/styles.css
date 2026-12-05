@@ -136,6 +136,24 @@ button:disabled {
   font-size: 0.8rem;
 }
 
+/* Task list extras (kept here so the component stylesheet stays under its size budget). */
+.filters .search {
+  flex: 1 1 260px;
+}
+
+.filters .search input {
+  width: 100%;
+  font-size: 0.9rem;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+}
+
+.empty-icon {
+  font-size: 2.2rem;
+  margin-bottom: 6px;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TaskService } from '../../core/task.service';
+import { ToastService } from '../../core/toast.service';
 import { UserService } from '../../core/user.service';
 import { TaskRequest } from '../../models/task';
 import { User } from '../../models/user';
@@ -17,6 +18,7 @@ export class TaskFormComponent implements OnInit {
   private readonly userService = inject(UserService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly form = inject(FormBuilder).group({
     title: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]],
@@ -79,7 +81,10 @@ export class TaskFormComponent implements OnInit {
       : this.taskService.create(request);
 
     save$.subscribe({
-      next: () => this.router.navigate(['/tasks']),
+      next: () => {
+        this.toast.success(this.taskId ? 'Task updated' : 'Task created');
+        this.router.navigate(['/tasks']);
+      },
       error: err => {
         this.error.set(err.error?.message ?? 'Could not save the task');
         this.saving.set(false);

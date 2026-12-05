@@ -13,6 +13,15 @@
 <app-summary-cards [summary]="summary()" />
 
 <div class="filters card-surface">
+  <label class="search">
+    <span>Search</span>
+    <input
+      type="search"
+      placeholder="Search by title or description…"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)" />
+  </label>
+
   <label>
     <span>Status</span>
     <select [(ngModel)]="statusFilter" (ngModelChange)="refresh()">
@@ -35,7 +44,7 @@
     </label>
   }
 
-  @if (statusFilter || assigneeFilter) {
+  @if (statusFilter || assigneeFilter || search()) {
     <button class="clear" (click)="clearFilters()">Clear filters</button>
   }
 </div>
@@ -61,7 +70,7 @@
           <td colspan="5" class="empty">Loading tasks…</td>
         </tr>
       } @else {
-        @for (task of tasks(); track task.id) {
+        @for (task of visibleTasks(); track task.id) {
           <tr [class.busy]="busyTaskId() === task.id">
             <td data-label="Title">
               <strong>{{ task.title }}</strong>
@@ -104,7 +113,8 @@
         } @empty {
           <tr>
             <td colspan="5" class="empty">
-              {{ statusFilter || assigneeFilter ? 'No tasks match these filters.' : 'No tasks yet.' }}
+              <div class="empty-icon" aria-hidden="true">🗺️</div>
+              {{ statusFilter || assigneeFilter || search() ? 'No tasks match these filters.' : 'No quests yet.' }}
             </td>
           </tr>
         }

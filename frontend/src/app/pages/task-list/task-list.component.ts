@@ -1,10 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subscription, finalize } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { TaskService } from '../../core/task.service';
+import { ToastService } from '../../core/toast.service';
 import { UserService } from '../../core/user.service';
 import { HistoryEntry, STATUSES, STATUS_LABELS, Task, TaskStatus, TaskSummary, isOverdue } from '../../models/task';
 import { User } from '../../models/user';
@@ -25,6 +26,7 @@ interface StatusAction {
 export class TaskListComponent implements OnInit {
   private readonly taskService = inject(TaskService);
   private readonly userService = inject(UserService);
+  private readonly toast = inject(ToastService);
   readonly auth = inject(AuthService);
 
   readonly statuses = STATUSES;
@@ -32,6 +34,17 @@ export class TaskListComponent implements OnInit {
   readonly isOverdue = isOverdue;
 
   readonly tasks = signal<Task[]>([]);
+  /** Text search runs in the browser on the tasks already loaded. */
+  readonly search = signal('');
+  readonly visibleTasks = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    if (!term) {
+      return this.tasks();
+    }
+    return this.tasks().filter(task =>
+      task.title.toLowerCase().includes(term) || (task.description ?? '').toLowerCase().includes(term)
+    );
+  });
   readonly summary = signal<TaskSummary>({ total: 0, todo: 0, inProgress: 0, done: 0 });
   readonly members = signal<User[]>([]);
   readonly error = signal<string | null>(null);
@@ -82,6 +95,7 @@ export class TaskListComponent implements OnInit {
   clearFilters(): void {
     this.statusFilter = null;
     this.assigneeFilter = null;
+    this.search.set('');
     this.refresh();
   }
 
@@ -127,8 +141,11 @@ export class TaskListComponent implements OnInit {
       .changeStatus(task.id, target)
       .pipe(finalize(() => this.busyTaskId.set(null)))
       .subscribe({
-        next: () => this.refresh(),
-        error: err => this.error.set(err.error?.message ?? 'Could not change status')
+        next: () => {
+          this.toast.success(`"${task.title}" moved to ${this.statusLabels[target]}`);
+          this.refresh();
+        },
+        error: err => this.toast.error(err.error?.message ?? 'Could not change status')
       });
   }
 
@@ -143,8 +160,11 @@ export class TaskListComponent implements OnInit {
       .delete(task.id)
       .pipe(finalize(() => this.busyTaskId.set(null)))
       .subscribe({
-        next: () => this.refresh(),
-        error: err => this.error.set(err.error?.message ?? 'Could not delete task')
+        next: () => {
+          this.toast.success('Task deleted');
+          this.refresh();
+        },
+        error: err => this.toast.error(err.error?.message ?? 'Could not delete task')
       });
   }
 
