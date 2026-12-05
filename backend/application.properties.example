@@ -1,0 +1,5 @@
+# Copy these into your environment (or IDE run configuration) before starting the backend.
+# Example values only - use your own MySQL password.
+DB_URL=jdbc:mysql://localhost:3306/questlog?createDatabaseIfNotExist=true
+DB_USERNAME=root
+DB_PASSWORD=change-me
