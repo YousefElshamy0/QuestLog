@@ -1,6 +1,6 @@
 @if (auth.currentUser(); as user) {
   <header class="top-bar">
-    <a routerLink="/tasks" class="brand">QuestLog</a>
+    <a routerLink="/tasks" class="brand"><app-quest-icon [size]="30" /> QuestLog</a>
     <span class="user">
       <span class="avatar" aria-hidden="true">{{ initials(user.name) }}</span>
       <span class="name">{{ user.name }}</span>
